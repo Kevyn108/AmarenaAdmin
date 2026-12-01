@@ -1,0 +1,194 @@
+@page "/categorias"
+@using HeladeriaAdmin.Application.DTOs
+@using HeladeriaAdmin.Application.Excepciones
+@using HeladeriaAdmin.Application.Servicios
+@inject ICategoriaGastoServicio CategoriaServicio
+@inject ISnackbar Snackbar
+
+<PageTitle>Categorías — Amarena</PageTitle>
+
+<PageHeader Eyebrow="Configuración"
+            Title="Categorías de gasto"
+            Description="Organiza insumos como Crema de leche, Minorista, Empaques u Otros para reportes claros.">
+    <Actions>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="AbrirNuevo">
+            Nueva categoría
+        </MudButton>
+    </Actions>
+</PageHeader>
+
+<MudPaper Class="ha-panel pa-4 mb-4" Elevation="0">
+    <MudTextField @bind-Value="_busqueda"
+                  @bind-Value:after="Filtrar"
+                  Placeholder="Buscar categoría…"
+                  Variant="Variant.Outlined"
+                  Adornment="Adornment.Start"
+                  AdornmentIcon="@Icons.Material.Outlined.Search"
+                  Immediate="true"
+                  Clearable="true" />
+</MudPaper>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_categorias.Count == 0)
+{
+    <MudPaper Class="ha-panel" Elevation="0">
+        <EmptyState Icon="@Icons.Material.Outlined.Category"
+                    Title="Sin categorías"
+                    Description="Crea la primera categoría para clasificar los gastos.">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AbrirNuevo">Nueva categoría</MudButton>
+        </EmptyState>
+    </MudPaper>
+}
+else if (_filtradas.Count == 0)
+{
+    <MudPaper Class="ha-panel" Elevation="0">
+        <EmptyState Icon="@Icons.Material.Outlined.SearchOff"
+                    Title="Sin resultados"
+                    Description="Ninguna categoría coincide con la búsqueda." />
+    </MudPaper>
+}
+else
+{
+    <MudPaper Class="ha-panel" Elevation="0">
+        <MudTable Items="_filtradas" Hover="true" Dense="true">
+            <HeaderContent>
+                <MudTh>Nombre</MudTh>
+                <MudTh></MudTh>
+                <MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
+                <MudTd DataLabel="Estado">
+                    <MudChip T="string" Size="Size.Small" Color="@(context.Activa ? Color.Success : Color.Default)" Variant="Variant.Outlined">
+                        @(context.Activa ? "Activa" : "Inactiva")
+                    </MudChip>
+                </MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="@(() => AbrirEditar(context))" aria-label="Editar" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+<MudDialog @bind-Visible="_dialogVisible" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(_editandoId is null ? "Nueva categoría" : "Editar categoría")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3" Class="mt-2">
+            <MudTextField @bind-Value="_formNombre" Label="Nombre" Variant="Variant.Outlined" Required="true" MaxLength="100" />
+            <MudSwitch @bind-Value="_formActiva" Color="Color.Primary" Label="Activa" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudIconButton Icon="@Icons.Material.Outlined.Close" OnClick="@(() => _dialogVisible = false)" aria-label="Cancelar" title="Cancelar" />
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="GuardarAsync" Disabled="_guardando" StartIcon="@Icons.Material.Outlined.Save">
+            Guardar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly DialogOptions _dialogOptions = new() { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+
+    private bool _cargando = true;
+    private bool _dialogVisible;
+    private bool _guardando;
+    private string _busqueda = string.Empty;
+    private List<CategoriaGastoDto> _categorias = [];
+    private List<CategoriaGastoDto> _filtradas = [];
+    private Guid? _editandoId;
+    private string _formNombre = string.Empty;
+    private bool _formActiva = true;
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        _cargando = true;
+        try
+        {
+            _categorias = (await CategoriaServicio.ListarAsync()).ToList();
+            Filtrar();
+        }
+        catch (NegocioException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _cargando = false;
+        }
+    }
+
+    private void Filtrar()
+    {
+        if (string.IsNullOrWhiteSpace(_busqueda))
+        {
+            _filtradas = _categorias.ToList();
+            return;
+        }
+
+        _filtradas = _categorias
+            .Where(c => c.Nombre.Contains(_busqueda, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    private void AbrirNuevo()
+    {
+        _editandoId = null;
+        _formNombre = string.Empty;
+        _formActiva = true;
+        _dialogVisible = true;
+    }
+
+    private void AbrirEditar(CategoriaGastoDto categoria)
+    {
+        _editandoId = categoria.Id;
+        _formNombre = categoria.Nombre;
+        _formActiva = categoria.Activa;
+        _dialogVisible = true;
+    }
+
+    private async Task GuardarAsync()
+    {
+        _guardando = true;
+        try
+        {
+            var dto = new CategoriaGastoEscrituraDto
+            {
+                Nombre = _formNombre,
+                Activa = _formActiva
+            };
+
+            if (_editandoId is null)
+            {
+                await CategoriaServicio.CrearAsync(dto);
+                Snackbar.Add("Categoría creada.", Severity.Success);
+            }
+            else
+            {
+                await CategoriaServicio.ActualizarAsync(_editandoId.Value, dto);
+                Snackbar.Add("Categoría actualizada.", Severity.Success);
+            }
+
+            _dialogVisible = false;
+            await CargarAsync();
+        }
+        catch (NegocioException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+}

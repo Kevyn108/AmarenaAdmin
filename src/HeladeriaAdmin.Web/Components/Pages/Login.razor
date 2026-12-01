@@ -1,0 +1,63 @@
+@page "/login"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+
+<PageTitle>Iniciar sesión — Amarena</PageTitle>
+
+<div class="ha-login-brand">
+    <div class="ha-login-brand__mark" aria-hidden="true">A</div>
+    <h1 class="ha-login-brand__title">Amarena</h1>
+    <p class="ha-login-brand__subtitle">Heladería · Panel administrativo</p>
+</div>
+
+@if (_mostrarError)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Dense="true" Class="mb-4">
+        Usuario o clave incorrectos.
+    </MudAlert>
+}
+
+<form method="post" action="/cuenta/login" class="ha-login-form">
+    <label class="ha-login-field">
+        <span>Usuario</span>
+        <input name="nombreUsuario"
+               type="text"
+               autocomplete="username"
+               required
+               autofocus
+               class="ha-login-input"
+               placeholder="Tu usuario" />
+    </label>
+
+    <label class="ha-login-field">
+        <span>Clave</span>
+        <input name="clave"
+               type="password"
+               autocomplete="current-password"
+               required
+               class="ha-login-input"
+               placeholder="Tu clave" />
+    </label>
+
+    <button type="submit" class="ha-login-submit">
+        Entrar
+    </button>
+</form>
+
+<p class="ha-login-hint">
+    <strong>admin</strong>/admin123 ·
+    <strong>iriana</strong>/iriana123 ·
+    <strong>sandra</strong>/sandra123
+</p>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+
+    private bool _mostrarError;
+
+    protected override void OnParametersSet()
+    {
+        _mostrarError = Error == "1";
+    }
+}

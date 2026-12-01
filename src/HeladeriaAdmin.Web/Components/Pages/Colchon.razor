@@ -1,0 +1,222 @@
+@page "/colchon"
+@using HeladeriaAdmin.Application.DTOs
+@using HeladeriaAdmin.Application.Excepciones
+@using HeladeriaAdmin.Application.Servicios
+@using HeladeriaAdmin.Domain.Constantes
+@using HeladeriaAdmin.Web.Helpers
+@inject IColchonServicio ColchonServicio
+@inject ISnackbar Snackbar
+
+<PageTitle>Colchón — Amarena</PageTitle>
+
+<PageHeader Eyebrow="Reserva"
+            Title="Colchón"
+            Description="Ahorro mensual para gastos mayores. Suma cuando guardas y resta cuando usas el dinero, con observación.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Outlined.Add"
+                   OnClick="@(() => AbrirMovimiento(TiposMovimientoColchon.Ingreso))">
+            Sumar
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Error"
+                   StartIcon="@Icons.Material.Outlined.Remove"
+                   OnClick="@(() => AbrirMovimiento(TiposMovimientoColchon.Retiro))">
+            Restar
+        </MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+}
+else if (_resumen is not null)
+{
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="4">
+            <KpiCard Label="Saldo colchón"
+                     Value="@CopFormat.Moneda(_resumen.Saldo)"
+                     Icon="@Icons.Material.Outlined.Savings"
+                     Hint="Disponible para gastos mayores"
+                     VariantClass="ha-kpi--aqua" />
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <KpiCard Label="Total sumado"
+                     Value="@CopFormat.Moneda(_resumen.TotalIngresos)"
+                     Icon="@Icons.Material.Outlined.TrendingUp"
+                     Hint="Ingresos históricos" />
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <KpiCard Label="Total usado"
+                     Value="@CopFormat.Moneda(_resumen.TotalRetiros)"
+                     Icon="@Icons.Material.Outlined.TrendingDown"
+                     Hint="Retiros históricos" />
+        </MudItem>
+    </MudGrid>
+}
+
+<MudPaper Class="ha-panel pa-4 mb-4" Elevation="0">
+    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.End" Class="flex-wrap">
+        <MudDatePicker Label="Desde" @bind-Date="_desde" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" />
+        <MudDatePicker Label="Hasta" @bind-Date="_hasta" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" />
+        <MudIconButton Icon="@Icons.Material.Outlined.FilterList"
+                       Color="Color.Primary"
+                       Variant="Variant.Outlined"
+                       OnClick="CargarAsync"
+                       aria-label="Filtrar"
+                       title="Filtrar" />
+    </MudStack>
+</MudPaper>
+
+@if (!_cargando && _movimientos.Count == 0)
+{
+    <MudPaper Class="ha-panel" Elevation="0">
+        <EmptyState Icon="@Icons.Material.Outlined.Savings"
+                    Title="Sin movimientos"
+                    Description="Empieza sumando al colchón el ahorro del mes.">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Outlined.Add"
+                       OnClick="@(() => AbrirMovimiento(TiposMovimientoColchon.Ingreso))">
+                Sumar al colchón
+            </MudButton>
+        </EmptyState>
+    </MudPaper>
+}
+else if (!_cargando)
+{
+    <MudPaper Class="ha-panel" Elevation="0">
+        <MudTable Items="_movimientos" Hover="true" Dense="true">
+            <HeaderContent>
+                <MudTh>Fecha</MudTh>
+                <MudTh>Tipo</MudTh>
+                <MudTh Style="text-align:right">Monto</MudTh>
+                <MudTh>Observación</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Fecha">@context.Fecha.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd DataLabel="Tipo">
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@(context.TipoMovimiento == TiposMovimientoColchon.Ingreso ? Color.Success : Color.Error)">
+                        @context.TipoMovimiento
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Monto" Style="text-align:right">@CopFormat.Moneda(context.Monto)</MudTd>
+                <MudTd DataLabel="Observación">@context.Observacion</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+<MudDialog @bind-Visible="_dialogVisible" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            @(_formTipo == TiposMovimientoColchon.Ingreso ? "Sumar al colchón" : "Restar del colchón")
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3" Class="mt-2">
+            <MudDatePicker Label="Fecha" @bind-Date="_formFecha" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" Required="true" />
+            <MudNumericField @bind-Value="_formMonto" Label="Monto (COP)" Variant="Variant.Outlined" Min="1" Format="N0" Required="true" />
+            <MudTextField @bind-Value="_formObservacion"
+                          Label="@(_formTipo == TiposMovimientoColchon.Retiro ? "¿Qué compró / observación?" : "Observación")"
+                          Variant="Variant.Outlined"
+                          Required="true"
+                          MaxLength="250"
+                          Lines="2" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudIconButton Icon="@Icons.Material.Outlined.Close" OnClick="@(() => _dialogVisible = false)" aria-label="Cancelar" title="Cancelar" />
+        <MudButton Color="@(_formTipo == TiposMovimientoColchon.Ingreso ? Color.Primary : Color.Error)"
+                   Variant="Variant.Filled"
+                   OnClick="GuardarAsync"
+                   Disabled="_guardando"
+                   StartIcon="@Icons.Material.Outlined.Save">
+            Guardar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly DialogOptions _dialogOptions = new() { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+
+    private bool _cargando = true;
+    private bool _dialogVisible;
+    private bool _guardando;
+    private DateTime? _desde;
+    private DateTime? _hasta = DateTime.Today;
+    private ColchonResumenDto? _resumen;
+    private List<MovimientoColchonDto> _movimientos = [];
+
+    private DateTime? _formFecha = DateTime.Today;
+    private string _formTipo = TiposMovimientoColchon.Ingreso;
+    private decimal _formMonto;
+    private string _formObservacion = string.Empty;
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        _cargando = true;
+        try
+        {
+            DateOnly? desde = _desde.HasValue ? DateOnly.FromDateTime(_desde.Value) : null;
+            DateOnly? hasta = _hasta.HasValue ? DateOnly.FromDateTime(_hasta.Value) : null;
+            _resumen = await ColchonServicio.ObtenerResumenAsync();
+            _movimientos = (await ColchonServicio.ListarAsync(desde, hasta)).ToList();
+        }
+        catch (NegocioException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _cargando = false;
+        }
+    }
+
+    private void AbrirMovimiento(string tipo)
+    {
+        _formTipo = tipo;
+        _formFecha = DateTime.Today;
+        _formMonto = 0;
+        _formObservacion = string.Empty;
+        _dialogVisible = true;
+    }
+
+    private async Task GuardarAsync()
+    {
+        if (_formFecha is null)
+        {
+            Snackbar.Add("La fecha es obligatoria.", Severity.Warning);
+            return;
+        }
+
+        _guardando = true;
+        try
+        {
+            await ColchonServicio.RegistrarAsync(new MovimientoColchonEscrituraDto
+            {
+                Fecha = DateOnly.FromDateTime(_formFecha.Value),
+                TipoMovimiento = _formTipo,
+                Monto = _formMonto,
+                Observacion = _formObservacion
+            });
+
+            Snackbar.Add(_formTipo == TiposMovimientoColchon.Ingreso ? "Suma registrada." : "Retiro registrado.", Severity.Success);
+            _dialogVisible = false;
+            await CargarAsync();
+        }
+        catch (NegocioException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+}

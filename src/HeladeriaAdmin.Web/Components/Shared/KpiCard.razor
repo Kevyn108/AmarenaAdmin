@@ -1,0 +1,38 @@
+<MudPaper Class="@CssClass" Elevation="0">
+    <MudStack Class="pa-4" Spacing="2">
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+            <span class="ha-kpi__label">@Label</span>
+            <div class="ha-kpi__icon">
+                <MudIcon Icon="@Icon" Size="Size.Small" />
+            </div>
+        </MudStack>
+        <div class="ha-kpi__value">@Value</div>
+        @if (!string.IsNullOrWhiteSpace(Hint))
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Hint</MudText>
+        }
+        @if (!string.IsNullOrWhiteSpace(ActionText) && !string.IsNullOrWhiteSpace(ActionHref))
+        {
+            <MudButton Variant="Variant.Text"
+                       Color="@ActionColor"
+                       Href="@ActionHref"
+                       Class="align-self-start px-0"
+                       EndIcon="@Icons.Material.Filled.ArrowForward">
+                @ActionText
+            </MudButton>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public string Value { get; set; } = "$ 0";
+    [Parameter] public string Icon { get; set; } = Icons.Material.Filled.Insights;
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? ActionText { get; set; }
+    [Parameter] public string? ActionHref { get; set; }
+    [Parameter] public Color ActionColor { get; set; } = Color.Primary;
+    [Parameter] public string VariantClass { get; set; } = string.Empty;
+
+    private string CssClass => $"ha-kpi {VariantClass}".Trim();
+}

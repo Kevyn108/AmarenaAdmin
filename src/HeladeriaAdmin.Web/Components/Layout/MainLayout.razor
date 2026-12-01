@@ -1,0 +1,104 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@using HeladeriaAdmin.Web.Theme
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Routing
+@inject NavigationManager Navigation
+
+<MudThemeProvider Theme="_tema" />
+<MudPopoverProvider />
+<MudDialogProvider FullWidth="true" MaxWidth="MaxWidth.Small" />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Class="ha-appbar px-2">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu"
+                       Color="Color.Inherit"
+                       Edge="Edge.Start"
+                       OnClick="ToggleDrawer"
+                       aria-label="Abrir menú"
+                       title="Abrir menú" />
+
+        <div class="ha-brand ml-1">
+            <div class="ha-brand__mark" aria-hidden="true">A</div>
+            <div>
+                <div class="ha-brand__title">Amarena</div>
+                <div class="ha-brand__subtitle">Heladería · Gestión local</div>
+            </div>
+        </div>
+
+        <MudSpacer />
+
+        <div class="ha-status-pill mr-2 d-none d-sm-inline-flex">
+            <span class="ha-status-pill__dot"></span>
+            Amarena
+        </div>
+
+        <AuthorizeView>
+            <Authorized>
+                <MudChip T="string"
+                         Color="Color.Secondary"
+                         Variant="Variant.Filled"
+                         Size="Size.Small"
+                         Icon="@Icons.Material.Filled.Person"
+                         Class="mr-2">
+                    @context.User.Identity?.Name
+                </MudChip>
+                <form method="post" action="/cuenta/logout" class="ha-logout-form">
+                    <MudIconButton Icon="@Icons.Material.Filled.Logout"
+                                   Color="Color.Inherit"
+                                   ButtonType="ButtonType.Submit"
+                                   aria-label="Cerrar sesión"
+                                   title="Cerrar sesión" />
+                </form>
+            </Authorized>
+        </AuthorizeView>
+    </MudAppBar>
+
+    <MudDrawer @bind-Open="_drawerOpen"
+               ClipMode="DrawerClipMode.Always"
+               Elevation="0"
+               Variant="DrawerVariant.Temporary"
+               Overlay="true"
+               Class="ha-drawer">
+        <div class="ha-drawer-header">
+            <div class="ha-drawer-header__name">Amarena</div>
+            <div class="ha-drawer-header__meta">Panel administrativo</div>
+        </div>
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent Class="ha-shell" @onclick="CerrarDrawer">
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6 px-4 px-md-6">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _drawerOpen;
+    private readonly MudTheme _tema = HeladeriaTheme.Crear();
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+
+    private void CerrarDrawer()
+    {
+        if (_drawerOpen)
+        {
+            _drawerOpen = false;
+        }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _drawerOpen = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

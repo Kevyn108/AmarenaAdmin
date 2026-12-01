@@ -1,0 +1,16 @@
+@inherits LayoutComponentBase
+@using HeladeriaAdmin.Web.Theme
+
+<MudThemeProvider Theme="_tema" />
+<MudPopoverProvider />
+<MudSnackbarProvider />
+
+<div class="ha-login-shell">
+    <div class="ha-login-panel">
+        @Body
+    </div>
+</div>
+
+@code {
+    private readonly MudTheme _tema = HeladeriaTheme.Crear();
+}

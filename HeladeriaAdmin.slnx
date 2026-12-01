@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HeladeriaAdmin.Application/HeladeriaAdmin.Application.csproj" />
+    <Project Path="src/HeladeriaAdmin.Domain/HeladeriaAdmin.Domain.csproj" />
+    <Project Path="src/HeladeriaAdmin.Infrastructure/HeladeriaAdmin.Infrastructure.csproj" />
+    <Project Path="src/HeladeriaAdmin.Web/HeladeriaAdmin.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HeladeriaAdmin.UnitTests/HeladeriaAdmin.UnitTests.csproj" />
+  </Folder>
+</Solution>

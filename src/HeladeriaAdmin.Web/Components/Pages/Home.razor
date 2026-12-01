@@ -1,0 +1,247 @@
+@page "/"
+@using System.Globalization
+@using HeladeriaAdmin.Application.DTOs
+@using HeladeriaAdmin.Application.Excepciones
+@using HeladeriaAdmin.Application.Servicios
+@using HeladeriaAdmin.Web.Helpers
+@inject IDashboardServicio DashboardServicio
+@inject ISnackbar Snackbar
+
+<PageTitle>Inicio — Amarena</PageTitle>
+
+<PageHeader Eyebrow="@_mesActual"
+            Title="Panel administrativo"
+            Description="Utilidad del mes y estadísticas operativas de Amarena.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Outlined.Payments"
+                   Href="/gastos">
+            Nuevo gasto
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Secondary"
+                   StartIcon="@Icons.Material.Outlined.PointOfSale"
+                   Href="/ventas">
+            Registrar Z
+        </MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+}
+else if (_totales is not null)
+{
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="6" lg="4">
+            <KpiCard Label="@($"Utilidad · {_mesCorto}")"
+                     Value="@CopFormat.Moneda(_totales.ResultadoNetoMes)"
+                     Icon="@Icons.Material.Outlined.TrendingUp"
+                     Hint="@($"Hoy: {CopFormat.Moneda(_totales.UtilidadDia)} · Margen {_totales.MargenMesPorcentaje:0.##}%")"
+                     ActionText="Ir a cierres"
+                     ActionHref="/cierres"
+                     ActionColor="Color.Primary"
+                     VariantClass="ha-kpi--net" />
+        </MudItem>
+        <MudItem xs="12" md="6" lg="4">
+            <KpiCard Label="@($"Ventas Z · {_mesCorto}")"
+                     Value="@CopFormat.Moneda(_totales.VentasMes)"
+                     Icon="@Icons.Material.Outlined.Storefront"
+                     Hint="@($"Hoy: {CopFormat.Moneda(_totales.VentasDia)} · Promedio día {CopFormat.Moneda(_totales.PromedioVentaDiaria)}")"
+                     ActionText="Ver ventas"
+                     ActionHref="/ventas"
+                     ActionColor="Color.Secondary"
+                     VariantClass="ha-kpi--aqua" />
+        </MudItem>
+        <MudItem xs="12" md="6" lg="4">
+            <KpiCard Label="@($"Gastos · {_mesCorto}")"
+                     Value="@CopFormat.Moneda(_totales.GastosMes)"
+                     Icon="@Icons.Material.Outlined.ShoppingBag"
+                     Hint="@($"Hoy: {CopFormat.Moneda(_totales.GastosDia)} · {_totales.DiasConGasto} días con gasto")"
+                     ActionText="Ver gastos"
+                     ActionHref="/gastos"
+                     ActionColor="Color.Primary" />
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" sm="6" md="3">
+            <KpiCard Label="Ventas efectivo"
+                     Value="@CopFormat.Moneda(_totales.VentasEfectivoMes)"
+                     Icon="@Icons.Material.Outlined.Payments"
+                     Hint="@_mesCorto"
+                     VariantClass="ha-kpi--aqua" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <KpiCard Label="Ventas transferencia"
+                     Value="@CopFormat.Moneda(_totales.VentasTransferenciaMes)"
+                     Icon="@Icons.Material.Outlined.AccountBalanceWallet"
+                     Hint="@_mesCorto" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <KpiCard Label="Gastos efectivo"
+                     Value="@CopFormat.Moneda(_totales.GastosEfectivoMes)"
+                     Icon="@Icons.Material.Outlined.Money"
+                     Hint="@_mesCorto" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <KpiCard Label="Gastos transferencia"
+                     Value="@CopFormat.Moneda(_totales.GastosTransferenciaMes)"
+                     Icon="@Icons.Material.Outlined.SwapHoriz"
+                     Hint="@_mesCorto"
+                     VariantClass="ha-kpi--aqua" />
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="8">
+            <MudPaper Class="ha-panel pa-4" Elevation="0">
+                <MudStack Spacing="3">
+                    <div>
+                        <MudText Typo="Typo.h6">Resumen estadístico</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                            Avance del mes @_mesActual.
+                        </MudText>
+                    </div>
+
+                    <MudGrid>
+                        <MudItem xs="6" sm="4">
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">Días del mes</MudText>
+                            <MudText Typo="Typo.h6">@_totales.DiaDelMes / @_totales.DiasDelMes</MudText>
+                        </MudItem>
+                        <MudItem xs="6" sm="4">
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">Días con Z</MudText>
+                            <MudText Typo="Typo.h6">@_totales.DiasConVenta</MudText>
+                        </MudItem>
+                        <MudItem xs="6" sm="4">
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">Días con gasto</MudText>
+                            <MudText Typo="Typo.h6">@_totales.DiasConGasto</MudText>
+                        </MudItem>
+                        <MudItem xs="6" sm="4">
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">Margen</MudText>
+                            <MudText Typo="Typo.h6">@_totales.MargenMesPorcentaje.ToString("0.##")%</MudText>
+                        </MudItem>
+                        <MudItem xs="6" sm="4">
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">Promedio Z / día</MudText>
+                            <MudText Typo="Typo.h6">@CopFormat.Moneda(_totales.PromedioVentaDiaria)</MudText>
+                        </MudItem>
+                        <MudItem xs="6" sm="4">
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">Utilidad hoy</MudText>
+                            <MudText Typo="Typo.h6">@CopFormat.Moneda(_totales.UtilidadDia)</MudText>
+                        </MudItem>
+                    </MudGrid>
+
+                    <MudProgressLinear Value="@_avanceMes"
+                                       Color="Color.Secondary"
+                                       Size="Size.Medium"
+                                       Class="mt-1"
+                                       Style="height:10px;border-radius:999px;" />
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        Avance del mes: @_avanceMes.ToString("0")%
+                    </MudText>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <KpiCard Label="Colchón"
+                     Value="@CopFormat.Moneda(_totales.SaldoColchon)"
+                     Icon="@Icons.Material.Outlined.Savings"
+                     Hint="Reserva para gastos mayores"
+                     ActionText="Ver colchón"
+                     ActionHref="/colchon"
+                     ActionColor="Color.Secondary"
+                     VariantClass="ha-kpi--aqua" />
+        </MudItem>
+    </MudGrid>
+}
+
+<MudGrid>
+    <MudItem xs="12">
+        <MudPaper Class="ha-panel pa-4" Elevation="0">
+            <MudStack Spacing="3">
+                <div>
+                    <MudText Typo="Typo.h6">Operación del día</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                        Accesos rápidos para el flujo diario del cuaderno.
+                    </MudText>
+                </div>
+
+                <MudGrid>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudButton Href="/gastos" Variant="Variant.Text" Class="ha-quick mud-width-full justify-start text-left">
+                            <MudStack Spacing="1" Class="align-start">
+                                <MudIcon Icon="@Icons.Material.Outlined.AddShoppingCart" Color="Color.Primary" />
+                                <MudText Typo="Typo.subtitle1">Cargar gasto</MudText>
+                            </MudStack>
+                        </MudButton>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudButton Href="/ventas" Variant="Variant.Text" Class="ha-quick mud-width-full justify-start text-left">
+                            <MudStack Spacing="1" Class="align-start">
+                                <MudIcon Icon="@Icons.Material.Outlined.ReceiptLong" Color="Color.Secondary" />
+                                <MudText Typo="Typo.subtitle1">Capturar venta Z</MudText>
+                            </MudStack>
+                        </MudButton>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudButton Href="/colchon" Variant="Variant.Text" Class="ha-quick mud-width-full justify-start text-left">
+                            <MudStack Spacing="1" Class="align-start">
+                                <MudIcon Icon="@Icons.Material.Outlined.Savings" Color="Color.Primary" />
+                                <MudText Typo="Typo.subtitle1">Colchón</MudText>
+                            </MudStack>
+                        </MudButton>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudButton Href="/cierres" Variant="Variant.Text" Class="ha-quick mud-width-full justify-start text-left">
+                            <MudStack Spacing="1" Class="align-start">
+                                <MudIcon Icon="@Icons.Material.Outlined.PieChart" Color="Color.Secondary" />
+                                <MudText Typo="Typo.subtitle1">Cerrar el mes</MudText>
+                            </MudStack>
+                        </MudButton>
+                    </MudItem>
+                </MudGrid>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private bool _cargando = true;
+    private DashboardTotalesDto? _totales;
+    private readonly CultureInfo _cultura = CultureInfo.GetCultureInfo("es-CO");
+    private string _mesActual = string.Empty;
+    private string _mesCorto = string.Empty;
+
+    private double _avanceMes =>
+        _totales is null || _totales.DiasDelMes <= 0
+            ? 0
+            : Math.Clamp(100.0 * _totales.DiaDelMes / _totales.DiasDelMes, 0, 100);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var hoy = DateTime.Today;
+        _mesActual = hoy.ToString("MMMM yyyy", _cultura);
+        _mesCorto = hoy.ToString("MMM yyyy", _cultura);
+        if (_mesActual.Length > 0)
+        {
+            _mesActual = char.ToUpper(_mesActual[0], _cultura) + _mesActual[1..];
+        }
+
+        try
+        {
+            var dashboard = await DashboardServicio.ObtenerCompletoAsync();
+            _totales = dashboard.Totales;
+        }
+        catch (NegocioException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _cargando = false;
+        }
+    }
+}

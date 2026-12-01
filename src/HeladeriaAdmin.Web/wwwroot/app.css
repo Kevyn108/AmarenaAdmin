@@ -1,0 +1,385 @@
+:root {
+    --brand-purple-deep: #3B0A6E;
+    --brand-purple: #6A1B9A;
+    --brand-purple-soft: #8E24AA;
+    --brand-aqua: #0F9F85;
+    --brand-aqua-light: #2DD4BF;
+    --brand-aqua-mist: #D8F6F0;
+    --brand-lilac: #F1E8FA;
+    --surface: #F5F3F8;
+    --surface-elevated: #FFFFFF;
+    --text: #1A1523;
+    --text-muted: #6B6475;
+    --border-soft: #E8E2EF;
+    --shadow-soft: 0 10px 30px rgba(59, 10, 110, 0.08);
+    --radius: 14px;
+}
+
+html, body {
+    font-family: "Manrope", "Segoe UI", Helvetica, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(1200px 500px at 0% -10%, rgba(142, 36, 170, 0.12), transparent 55%),
+        radial-gradient(900px 420px at 100% 0%, rgba(15, 159, 133, 0.12), transparent 50%),
+        linear-gradient(180deg, #F7F4FB 0%, var(--surface) 45%, #F0FBF8 100%);
+    background-attachment: fixed;
+    min-height: 100%;
+}
+
+.ha-shell {
+    min-height: calc(100vh - 64px);
+}
+
+.ha-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.ha-brand__mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, var(--brand-aqua-light), var(--brand-aqua) 45%, var(--brand-purple));
+    box-shadow: 0 6px 16px rgba(15, 159, 133, 0.28);
+    display: grid;
+    place-items: center;
+    color: white;
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+}
+
+.ha-brand__title {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 600;
+    font-size: 1.15rem;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+}
+
+.ha-brand__subtitle {
+    font-size: 0.72rem;
+    opacity: 0.82;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.ha-drawer-header {
+    padding: 1.25rem 1.1rem 1rem;
+    border-bottom: 1px solid var(--border-soft);
+    background: linear-gradient(180deg, #FFFFFF 0%, #FAF7FC 100%);
+}
+
+.ha-drawer-header__name {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--brand-purple-deep);
+}
+
+.ha-drawer-header__meta {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-top: 0.15rem;
+}
+
+.ha-nav.mud-navmenu .mud-nav-link {
+    margin: 0.15rem 0.65rem;
+    border-radius: 12px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.ha-nav.mud-navmenu .mud-nav-link:hover {
+    background: var(--brand-lilac);
+}
+
+.ha-nav.mud-navmenu .mud-nav-link.active {
+    background: linear-gradient(90deg, rgba(106, 27, 154, 0.12), rgba(15, 159, 133, 0.08));
+    color: var(--brand-purple-deep);
+    box-shadow: inset 3px 0 0 var(--brand-aqua);
+}
+
+.ha-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.ha-page-header__eyebrow {
+    color: var(--brand-aqua);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
+}
+
+.ha-page-header__title {
+    margin: 0;
+}
+
+.ha-page-header__desc {
+    color: var(--text-muted);
+    max-width: 46rem;
+    margin-top: 0.35rem;
+}
+
+.ha-kpi {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-soft);
+    height: 100%;
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.ha-kpi:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 34px rgba(59, 10, 110, 0.11);
+}
+
+.ha-kpi::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--brand-purple);
+}
+
+.ha-kpi--aqua::before {
+    background: var(--brand-aqua);
+}
+
+.ha-kpi--net::before {
+    background: linear-gradient(180deg, var(--brand-purple), var(--brand-aqua));
+}
+
+.ha-kpi__label {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ha-kpi__value {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 1.85rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-top: 0.35rem;
+}
+
+.ha-kpi__icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: var(--brand-lilac);
+    color: var(--brand-purple);
+}
+
+.ha-kpi--aqua .ha-kpi__icon {
+    background: var(--brand-aqua-mist);
+    color: var(--brand-aqua);
+}
+
+.ha-panel {
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-soft);
+}
+
+.ha-empty {
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+}
+
+.ha-empty__icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 1rem;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(145deg, var(--brand-lilac), var(--brand-aqua-mist));
+    color: var(--brand-purple-deep);
+}
+
+.ha-quick {
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    background: #fff;
+    transition: border-color 160ms ease, background 160ms ease;
+    height: 100%;
+}
+
+.ha-quick:hover {
+    border-color: rgba(106, 27, 154, 0.35);
+    background: #FCFAFE;
+}
+
+.ha-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    background: rgba(15, 159, 133, 0.12);
+    color: #0B7A66;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.ha-status-pill__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--brand-aqua);
+    box-shadow: 0 0 0 3px rgba(15, 159, 133, 0.2);
+}
+
+.mud-appbar {
+    backdrop-filter: blur(8px);
+}
+
+@media (max-width: 600px) {
+    .ha-kpi__value {
+        font-size: 1.5rem;
+    }
+}
+
+.ha-logout-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.ha-login-shell {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background:
+        radial-gradient(900px 420px at 10% 0%, rgba(142, 36, 170, 0.18), transparent 55%),
+        radial-gradient(800px 380px at 90% 10%, rgba(15, 159, 133, 0.16), transparent 50%),
+        linear-gradient(165deg, #2A0845 0%, #3B0A6E 40%, #0B3D36 100%);
+}
+
+.ha-login-panel {
+    width: min(100%, 420px);
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(10, 4, 20, 0.35);
+    padding: 2rem 1.75rem 1.5rem;
+}
+
+.ha-login-brand {
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+.ha-login-brand__mark {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 0.85rem;
+    border-radius: 14px;
+    background: linear-gradient(145deg, var(--brand-aqua-light), var(--brand-aqua) 45%, var(--brand-purple));
+    box-shadow: 0 8px 20px rgba(15, 159, 133, 0.3);
+    display: grid;
+    place-items: center;
+    color: white;
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 700;
+    font-size: 1.35rem;
+}
+
+.ha-login-brand__title {
+    margin: 0;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 1.65rem;
+    font-weight: 600;
+    color: var(--brand-purple-deep);
+    letter-spacing: -0.02em;
+}
+
+.ha-login-brand__subtitle {
+    margin: 0.35rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.ha-login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    width: 100%;
+}
+
+.ha-login-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    width: 100%;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+}
+
+.ha-login-input {
+    appearance: none;
+    box-sizing: border-box;
+    width: 100%;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 0.8rem 0.95rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    background: #fff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ha-login-input:focus {
+    outline: none;
+    border-color: var(--brand-purple);
+    box-shadow: 0 0 0 3px rgba(106, 27, 154, 0.15);
+}
+
+.ha-login-submit {
+    margin-top: 0.35rem;
+    border: 0;
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    font: inherit;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--brand-purple) 0%, var(--brand-purple-deep) 100%);
+    box-shadow: 0 10px 22px rgba(106, 27, 154, 0.28);
+}
+
+.ha-login-submit:hover {
+    filter: brightness(1.05);
+}
+
+.ha-login-hint {
+    margin: 1.1rem 0 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+}

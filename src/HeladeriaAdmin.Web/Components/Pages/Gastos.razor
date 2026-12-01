@@ -1,0 +1,324 @@
+@page "/gastos"
+@using HeladeriaAdmin.Application.DTOs
+@using HeladeriaAdmin.Application.Excepciones
+@using HeladeriaAdmin.Application.Servicios
+@using HeladeriaAdmin.Domain.Constantes
+@using HeladeriaAdmin.Web.Helpers
+@inject IGastoServicio GastoServicio
+@inject ICategoriaGastoServicio CategoriaServicio
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Gastos — Amarena</PageTitle>
+
+<PageHeader Eyebrow="Operación diaria"
+            Title="Gastos"
+            Description="Registra compras e insumos del día. Ejemplo: Crema de leche $20.000 o Minorista $1.000.000.">
+    <Actions>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="AbrirNuevo">
+            Nuevo gasto
+        </MudButton>
+    </Actions>
+</PageHeader>
+
+<MudPaper Class="ha-panel pa-4 mb-4" Elevation="0">
+    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.End" Class="flex-wrap">
+        <MudDatePicker Label="Desde" @bind-Date="_desde" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" />
+        <MudDatePicker Label="Hasta" @bind-Date="_hasta" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" />
+        <MudTooltip Text="Incluir anulados">
+            <MudSwitch @bind-Value="_incluirAnulados" Color="Color.Primary" />
+        </MudTooltip>
+        <MudIconButton Icon="@Icons.Material.Outlined.FilterList"
+                       Color="Color.Primary"
+                       Variant="Variant.Outlined"
+                       OnClick="CargarAsync"
+                       aria-label="Filtrar"
+                       title="Filtrar" />
+    </MudStack>
+</MudPaper>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_gastos.Count == 0)
+{
+    <MudPaper Class="ha-panel" Elevation="0">
+        <EmptyState Icon="@Icons.Material.Outlined.Payments"
+                    Title="Aún no hay gastos en este rango"
+                    Description="Captura el primer gasto del día para empezar a reemplazar el cuaderno.">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AbrirNuevo">
+                Nuevo gasto
+            </MudButton>
+        </EmptyState>
+    </MudPaper>
+}
+else
+{
+    <MudPaper Class="ha-panel pa-3 mb-3" Elevation="0">
+        <MudStack Row="true" Spacing="4" Class="flex-wrap" Justify="Justify.SpaceBetween">
+            <MudStack Spacing="0">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">Total filtrado</MudText>
+                <MudText Typo="Typo.h6">@CopFormat.Moneda(_totalActivos)</MudText>
+            </MudStack>
+            <MudStack Spacing="0">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">Efectivo</MudText>
+                <MudText Typo="Typo.subtitle1">@CopFormat.Moneda(_totalEfectivo)</MudText>
+            </MudStack>
+            <MudStack Spacing="0">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">Transferencia</MudText>
+                <MudText Typo="Typo.subtitle1">@CopFormat.Moneda(_totalTransferencia)</MudText>
+            </MudStack>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Class="ha-panel" Elevation="0">
+        <MudTable Items="_gastos" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                <MudTh>Fecha</MudTh>
+                <MudTh>Categoría</MudTh>
+                <MudTh>Descripción</MudTh>
+                <MudTh>Pago</MudTh>
+                <MudTh Style="text-align:right">Monto</MudTh>
+                <MudTh></MudTh>
+                <MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Fecha">@context.Fecha.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd DataLabel="Categoría">@context.CategoriaNombre</MudTd>
+                <MudTd DataLabel="Descripción">@context.Descripcion</MudTd>
+                <MudTd DataLabel="Pago">
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@(context.FormaPago == FormasPago.Efectivo ? Color.Secondary : Color.Primary)">
+                        @context.FormaPago
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Monto" Style="text-align:right">@CopFormat.Moneda(context.Monto)</MudTd>
+                <MudTd DataLabel="Estado">
+                    @if (context.Anulado)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">Anulado</MudChip>
+                    }
+                </MudTd>
+                <MudTd>
+                    @if (!context.Anulado)
+                    {
+                        <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="@(() => AbrirEditar(context))" aria-label="Editar" />
+                        <MudIconButton Icon="@Icons.Material.Outlined.Block" Size="Size.Small" Color="Color.Error" OnClick="@(() => AnularAsync(context))" aria-label="Anular" />
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+<MudDialog @bind-Visible="_dialogVisible" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(_editandoId is null ? "Nuevo gasto" : "Editar gasto")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3" Class="mt-2">
+            <MudDatePicker Label="Fecha" @bind-Date="_formFecha" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" Required="true" />
+            <MudAutocomplete T="CategoriaGastoDto"
+                             Label="Categoría"
+                             @bind-Value="_formCategoria"
+                             SearchFunc="BuscarCategorias"
+                             ToStringFunc="@(c => c?.Nombre ?? string.Empty)"
+                             Variant="Variant.Outlined"
+                             Required="true"
+                             ResetValueOnEmptyText="true"
+                             CoerceText="true"
+                             MaxItems="20" />
+            <MudTextField @bind-Value="_formDescripcion"
+                          Label="Descripción"
+                          Variant="Variant.Outlined"
+                          MaxLength="250" />
+            <MudNumericField @bind-Value="_formMonto" Label="Monto (COP)" Variant="Variant.Outlined" Min="1" Format="N0" Required="true" />
+            <MudRadioGroup T="string" @bind-Value="_formFormaPago">
+                <MudRadio T="string" Value="@FormasPago.Efectivo" Color="Color.Secondary">Efectivo</MudRadio>
+                <MudRadio T="string" Value="@FormasPago.Transferencia" Color="Color.Primary">Transferencia</MudRadio>
+            </MudRadioGroup>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudIconButton Icon="@Icons.Material.Outlined.Close" OnClick="@(() => _dialogVisible = false)" aria-label="Cancelar" title="Cancelar" />
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="GuardarAsync" Disabled="_guardando" StartIcon="@Icons.Material.Outlined.Save">
+            Guardar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly DialogOptions _dialogOptions = new() { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+
+    private bool _cargando = true;
+    private bool _dialogVisible;
+    private bool _guardando;
+    private bool _incluirAnulados;
+    private DateTime? _desde = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime? _hasta = DateTime.Today;
+    private List<GastoDto> _gastos = [];
+    private List<CategoriaGastoDto> _categorias = [];
+
+    private Guid? _editandoId;
+    private DateTime? _formFecha = DateTime.Today;
+    private CategoriaGastoDto? _formCategoria;
+    private string _formDescripcion = string.Empty;
+    private decimal _formMonto;
+    private string _formFormaPago = FormasPago.Efectivo;
+
+    private decimal _totalActivos => _gastos.Where(g => !g.Anulado).Sum(g => g.Monto);
+    private decimal _totalEfectivo => _gastos.Where(g => !g.Anulado && g.FormaPago == FormasPago.Efectivo).Sum(g => g.Monto);
+    private decimal _totalTransferencia => _gastos.Where(g => !g.Anulado && g.FormaPago == FormasPago.Transferencia).Sum(g => g.Monto);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarCategoriasAsync();
+        await CargarAsync();
+    }
+
+    private async Task CargarCategoriasAsync()
+    {
+        try
+        {
+            _categorias = (await CategoriaServicio.ListarAsync(soloActivas: true)).ToList();
+            _formCategoria ??= _categorias.FirstOrDefault();
+        }
+        catch (NegocioException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private async Task CargarAsync()
+    {
+        _cargando = true;
+        try
+        {
+            DateOnly? desde = _desde.HasValue ? DateOnly.FromDateTime(_desde.Value) : null;
+            DateOnly? hasta = _hasta.HasValue ? DateOnly.FromDateTime(_hasta.Value) : null;
+            _gastos = (await GastoServicio.ListarAsync(desde, hasta, _incluirAnulados)).ToList();
+        }
+        catch (NegocioException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _cargando = false;
+        }
+    }
+
+    private Task<IEnumerable<CategoriaGastoDto>> BuscarCategorias(string value, CancellationToken token)
+    {
+        IEnumerable<CategoriaGastoDto> result = _categorias;
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            result = _categorias.Where(c => c.Nombre.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(result);
+    }
+
+    private void AbrirNuevo()
+    {
+        _editandoId = null;
+        _formFecha = DateTime.Today;
+        _formCategoria = _categorias.FirstOrDefault();
+        _formDescripcion = string.Empty;
+        _formMonto = 0;
+        _formFormaPago = FormasPago.Efectivo;
+        _dialogVisible = true;
+    }
+
+    private void AbrirEditar(GastoDto gasto)
+    {
+        _editandoId = gasto.Id;
+        _formFecha = gasto.Fecha.ToDateTime(TimeOnly.MinValue);
+        _formCategoria = _categorias.FirstOrDefault(c => c.Id == gasto.CategoriaGastoId)
+            ?? new CategoriaGastoDto { Id = gasto.CategoriaGastoId, Nombre = gasto.CategoriaNombre, Activa = true };
+        _formDescripcion = gasto.Descripcion;
+        _formMonto = gasto.Monto;
+        _formFormaPago = FormasPago.EsValida(gasto.FormaPago) ? FormasPago.Normalizar(gasto.FormaPago) : FormasPago.Efectivo;
+        _dialogVisible = true;
+    }
+
+    private async Task GuardarAsync()
+    {
+        if (_formFecha is null)
+        {
+            Snackbar.Add("La fecha es obligatoria.", Severity.Warning);
+            return;
+        }
+
+        if (_formCategoria is null || _formCategoria.Id == Guid.Empty)
+        {
+            Snackbar.Add("Debe seleccionar una categoría.", Severity.Warning);
+            return;
+        }
+
+        _guardando = true;
+        try
+        {
+            var dto = new GastoEscrituraDto
+            {
+                Fecha = DateOnly.FromDateTime(_formFecha.Value),
+                CategoriaGastoId = _formCategoria.Id,
+                Descripcion = _formDescripcion,
+                Monto = _formMonto,
+                FormaPago = _formFormaPago
+            };
+
+            if (_editandoId is null)
+            {
+                await GastoServicio.CrearAsync(dto);
+                Snackbar.Add("Gasto registrado.", Severity.Success);
+            }
+            else
+            {
+                await GastoServicio.ActualizarAsync(_editandoId.Value, dto);
+                Snackbar.Add("Gasto actualizado.", Severity.Success);
+            }
+
+            _dialogVisible = false;
+            await CargarAsync();
+        }
+        catch (NegocioException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+
+    private async Task AnularAsync(GastoDto gasto)
+    {
+        var confirmar = await DialogConfirm.MostrarAsync(
+            DialogService,
+            "Anular gasto",
+            $"¿Anular el gasto '{gasto.Descripcion}' por {CopFormat.Moneda(gasto.Monto)}?",
+            "Anular",
+            Color.Error);
+
+        if (!confirmar)
+        {
+            return;
+        }
+
+        try
+        {
+            await GastoServicio.AnularAsync(gasto.Id);
+            Snackbar.Add("Gasto anulado.", Severity.Success);
+            await CargarAsync();
+        }
+        catch (NegocioException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+}
